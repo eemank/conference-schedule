@@ -1,4 +1,5 @@
 
+
 import { useEffect, useRef, useState } from "react";
 import { sessions } from "./data/sessions";
 import "./App.css";
@@ -10,42 +11,56 @@ function App() {
   const [selectedSession, setSelectedSession] = useState(null);
 
   const detailsRef = useRef(null);
+  const previousSessionButton = useRef(null);
 
   const daySessions = sessions.filter(
     (session) => session.day === selectedDay
   );
 
+  // Move focus to session details when opened
   useEffect(() => {
     if (selectedSession) {
       detailsRef.current?.focus();
     }
   }, [selectedSession]);
+
+  // Close session details using Escape
   useEffect(() => {
-  if (!selectedSession) return;
+    if (!selectedSession) return;
 
-  function handleKeyDown(event) {
-    if (event.key === "Escape") {
-      setSelectedSession(null);
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setSelectedSession(null);
+        previousSessionButton.current?.focus();
+      }
     }
-  }
 
-  document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown);
 
-  return () => {
-    document.removeEventListener("keydown", handleKeyDown);
-  };
-}, [selectedSession]);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedSession]);
 
+  // Switch conference days
   function changeDay(day) {
     setSelectedDay(day);
     setSelectedSession(null);
+  }
+
+  // Close details and restore keyboard focus
+  function closeSession() {
+    setSelectedSession(null);
+    previousSessionButton.current?.focus();
   }
 
   return (
     <main className="app">
       <header className="header">
         <p className="eyebrow">ANNUAL TECH EVENT</p>
+
         <h1>Future Forward 2026</h1>
+
         <p className="subtitle">
           Two days of ideas, innovation and inspiration.
         </p>
@@ -67,8 +82,13 @@ function App() {
         <div className="day-selector" aria-label="Choose conference day">
           {[1, 2].map((day) => (
             <button
+              type="button"
               key={day}
-              className={selectedDay === day ? "day-button active" : "day-button"}
+              className={
+                selectedDay === day
+                  ? "day-button active"
+                  : "day-button"
+              }
               aria-pressed={selectedDay === day}
               onClick={() => changeDay(day)}
             >
@@ -93,9 +113,15 @@ function App() {
                 ) : (
                   trackSessions.map((session) => (
                     <button
+                      type="button"
                       className="session-card"
                       key={session.id}
-                      onClick={() => setSelectedSession(session)}
+                      onClick={(event) => {
+                        previousSessionButton.current =
+                          event.currentTarget;
+
+                        setSelectedSession(session);
+                      }}
                     >
                       <span className="session-time">
                         {session.time}
@@ -130,8 +156,9 @@ function App() {
             <p className="eyebrow">SESSION DETAILS</p>
 
             <button
+              type="button"
               className="close-button"
-              onClick={() => setSelectedSession(null)}
+              onClick={closeSession}
               aria-label="Close session details"
             >
               ✕ Close
@@ -145,10 +172,21 @@ function App() {
           <p>{selectedSession.description}</p>
 
           <div className="details-meta">
-            <p><strong>Speaker:</strong> {selectedSession.speaker}</p>
-            <p><strong>Time:</strong> {selectedSession.time}</p>
-            <p><strong>Track:</strong> {selectedSession.track}</p>
-            <p><strong>Day:</strong> {selectedSession.day}</p>
+            <p>
+              <strong>Speaker:</strong> {selectedSession.speaker}
+            </p>
+
+            <p>
+              <strong>Time:</strong> {selectedSession.time}
+            </p>
+
+            <p>
+              <strong>Track:</strong> {selectedSession.track}
+            </p>
+
+            <p>
+              <strong>Day:</strong> {selectedSession.day}
+            </p>
           </div>
         </section>
       )}
